@@ -12,7 +12,9 @@ Specifically designed and optimized for **Realme Narzo 70 Turbo 5G**, featuring 
 ## ⚡ Key Highlights
 
 - **🇮🇳 Indian Rupee (INR ₹) Native**: Full support for Indian numbering and currency formats (`₹250.00`, `₹1,24,500.00`, Lakhs `L`, Crores `Cr`).
+- **⚡ Automatic Bank & UPI SMS Debit Detection**: Automatically detects debit SMS messages (SBI, HDFC, ICICI, PhonePe, GPay, Paytm) in the background. The floating popup opens automatically with the amount and payment method already filled in — you only enter the expense name and save!
 - **🚀 2–5 Second Quick Expense Entry**: Ultra-lightweight floating translucent overlay. Auto-focused numeric keypad, remembers last-used category and payment method, 1-tap save with haptic feedback, automatically dismisses back to your foreground app.
+- **📱 Manual Entry Always Available**: Complete manual control whenever you want by opening the app, clicking the floating `+` button, using the Quick Settings Tile, or double-pressing your Realme power button.
 - **🔋 100% Offline & Private**: Zero mandatory cloud accounts, zero tracking SDKs, zero advertising. All data is securely stored in a local SQLite Room database.
 - **📄 Professional A4 PDF Reports**: Generates multi-page A4 reports using Android's native `PdfDocument` with tables, category breakdowns, Indian Rupee formatting, page numbering, and instant Android ShareSheet export (WhatsApp, Gmail, Drive).
 - **📊 Real-time Compose Canvas Charts**: Animated daily bar charts, weekly comparisons, category donut charts, and payment method distribution charts powered by actual Room queries.

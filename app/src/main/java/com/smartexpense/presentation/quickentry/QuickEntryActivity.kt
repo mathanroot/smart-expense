@@ -42,6 +42,8 @@ class QuickEntryActivity : ComponentActivity() {
             setDimAmount(0.55f)
         }
 
+        handleIntentExtras(intent)
+
         setContent {
             SmartExpenseTheme(darkTheme = true) {
                 QuickExpenseOverlay(
@@ -52,6 +54,25 @@ class QuickEntryActivity : ComponentActivity() {
                     }
                 )
             }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntentExtras(intent)
+    }
+
+    private fun handleIntentExtras(intent: android.content.Intent?) {
+        if (intent == null) return
+        val amount = if (intent.hasExtra(com.smartexpense.integration.sms.SmsReceiver.EXTRA_PREFILLED_AMOUNT)) {
+            intent.getDoubleExtra(com.smartexpense.integration.sms.SmsReceiver.EXTRA_PREFILLED_AMOUNT, 0.0)
+        } else null
+        val reason = intent.getStringExtra(com.smartexpense.integration.sms.SmsReceiver.EXTRA_PREFILLED_REASON)
+        val payment = intent.getStringExtra(com.smartexpense.integration.sms.SmsReceiver.EXTRA_PREFILLED_PAYMENT)
+
+        if (amount != null || reason != null || payment != null) {
+            viewModel.initFromIntent(amount, reason, payment)
         }
     }
 

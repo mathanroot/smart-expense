@@ -86,7 +86,8 @@ fun QuickExpenseOverlay(
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
-    val focusRequester = remember { FocusRequester() }
+    val amountFocusRequester = remember { FocusRequester() }
+    val reasonFocusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
 
     var categoryDropdownExpanded by remember { mutableStateOf(false) }
@@ -106,11 +107,15 @@ fun QuickExpenseOverlay(
         } catch (_: Exception) {}
     }
 
-    // Auto-focus amount field on launch
-    LaunchedEffect(Unit) {
+    // Auto-focus appropriate field on launch
+    LaunchedEffect(state.isAmountPrefilled) {
         delay(200)
         try {
-            focusRequester.requestFocus()
+            if (state.isAmountPrefilled) {
+                reasonFocusRequester.requestFocus()
+            } else {
+                amountFocusRequester.requestFocus()
+            }
         } catch (_: Exception) {}
     }
 
@@ -240,7 +245,22 @@ fun QuickExpenseOverlay(
                         color = Color.White
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    if (state.isAmountPrefilled) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0x3320C77A))
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "⚡ Auto-detected from Bank SMS (₹${state.amount})",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BrandPrimary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
 
                     // Amount input (Hero field)
                     OutlinedTextField(
@@ -248,7 +268,7 @@ fun QuickExpenseOverlay(
                         onValueChange = { viewModel.onAmountChanged(it) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .focusRequester(focusRequester),
+                            .focusRequester(amountFocusRequester),
                         placeholder = { Text("0.00", color = Color(0xFF6B7A72)) },
                         leadingIcon = {
                             Text(
@@ -283,7 +303,9 @@ fun QuickExpenseOverlay(
                     OutlinedTextField(
                         value = state.reason,
                         onValueChange = { viewModel.onReasonChanged(it) },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(reasonFocusRequester),
                         placeholder = { Text("What did you spend on?", color = Color(0xFF6B7A72)) },
                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
                         singleLine = true,

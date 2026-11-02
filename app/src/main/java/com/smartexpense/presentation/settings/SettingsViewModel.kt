@@ -102,6 +102,23 @@ class SettingsViewModel(
         DynamicButtonIntegration.launchQuickEntryTest(context)
     }
 
+    fun testSmsSimulation(sampleText: String) {
+        val parsed = com.smartexpense.integration.sms.SmsDebitParser.parse(sampleText)
+        if (parsed != null) {
+            val intent = android.content.Intent(context, com.smartexpense.presentation.quickentry.QuickEntryActivity::class.java).apply {
+                flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(com.smartexpense.integration.sms.SmsReceiver.EXTRA_PREFILLED_AMOUNT, parsed.amount)
+                putExtra(com.smartexpense.integration.sms.SmsReceiver.EXTRA_PREFILLED_REASON, parsed.merchant ?: "")
+                putExtra(com.smartexpense.integration.sms.SmsReceiver.EXTRA_PREFILLED_PAYMENT, parsed.paymentMethodName)
+            }
+            context.startActivity(intent)
+        } else {
+            _uiState.value = _uiState.value.copy(
+                message = "Could not detect debit amount in sample message. Make sure it contains 'debited by Rs...' or 'paid Rs...'"
+            )
+        }
+    }
+
     fun exportJsonBackup() {
         _uiState.value = _uiState.value.copy(isBackingUp = true)
         viewModelScope.launch {

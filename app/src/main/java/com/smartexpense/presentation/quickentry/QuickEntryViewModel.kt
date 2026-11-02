@@ -26,6 +26,7 @@ data class QuickEntryUiState(
     val paymentMethods: List<PaymentMethodEntity> = emptyList(),
     val isSaving: Boolean = false,
     val isSavedSuccess: Boolean = false,
+    val isAmountPrefilled: Boolean = false,
     val errorMessage: String? = null
 )
 
@@ -41,6 +42,45 @@ class QuickEntryViewModel(
 
     init {
         loadData()
+    }
+
+    fun initFromIntent(prefilledAmount: Double?, prefilledReason: String?, prefilledPayment: String?) {
+        viewModelScope.launch {
+            val categories = categoryRepository.getAllCategoriesSync()
+            val paymentMethods = paymentMethodRepository.getAllPaymentMethodsSync()
+
+            val lastCategoryId = preferencesManager.lastUsedCategoryIdFlow.first()
+            val initialCategory = categories.find { it.id == lastCategoryId }
+                ?: categories.firstOrNull { it.isDefault }
+                ?: categories.firstOrNull()
+
+            val matchedMethod = if (!prefilledPayment.isNullOrBlank()) {
+                paymentMethods.find { it.name.equals(prefilledPayment, ignoreCase = true) }
+            } else null
+
+            val initialMethod = matchedMethod
+                ?: paymentMethods.find { it.id == preferencesManager.lastUsedPaymentMethodIdFlow.first() }
+                ?: paymentMethods.firstOrNull { it.isDefault }
+                ?: paymentMethods.firstOrNull()
+
+            val amountStr = if (prefilledAmount != null && prefilledAmount > 0.0) {
+                if (prefilledAmount % 1.0 == 0.0) {
+                    prefilledAmount.toLong().toString()
+                } else {
+                    String.format(java.util.Locale.US, "%.2f", prefilledAmount)
+                }
+            } else ""
+
+            _uiState.value = _uiState.value.copy(
+                amount = amountStr,
+                reason = prefilledReason ?: "",
+                selectedCategory = initialCategory,
+                selectedPaymentMethod = initialMethod,
+                categories = categories,
+                paymentMethods = paymentMethods,
+                isAmountPrefilled = amountStr.isNotEmpty()
+            )
+        }
     }
 
     private fun loadData() {
