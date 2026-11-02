@@ -16,14 +16,16 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Set up JDK 21
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK Licenses
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses 2>/dev/null || \
+          yes | $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager --licenses 2>/dev/null || true
 
       - name: Ensure Gradle Wrapper Exists
         run: |
@@ -45,19 +47,16 @@ jobs:
           RELEASE_DIR="app/build/outputs/apk/release"
           if [ -f "$RELEASE_DIR/app-release-unsigned.apk" ]; then
             echo "Signing release APK with debug key..."
-            # Check for build-tools apksigner
             SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
             APKSIGNER=$(find $SDK_ROOT/build-tools -name apksigner | sort -V | tail -n 1)
             KEYTOOL="keytool"
             
-            # Generate debug keystore if needed
             KEYSTORE="$HOME/.android/debug.keystore"
             mkdir -p "$HOME/.android"
             if [ ! -f "$KEYSTORE" ]; then
               $KEYTOOL -genkey -v -keystore "$KEYSTORE" -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
             fi
             
-            # Sign APK
             $APKSIGNER sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android --out "$RELEASE_DIR/SmartExpense-release-signed.apk" "$RELEASE_DIR/app-release-unsigned.apk"
             echo "Release APK signed successfully: $RELEASE_DIR/SmartExpense-release-signed.apk"
           fi
