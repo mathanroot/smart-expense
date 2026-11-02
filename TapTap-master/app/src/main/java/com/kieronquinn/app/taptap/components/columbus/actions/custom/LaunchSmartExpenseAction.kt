@@ -24,6 +24,7 @@ import com.kieronquinn.app.taptap.service.accessibility.TapTapAccessibilityServi
 import com.kieronquinn.app.taptap.utils.notifications.TapTapNotificationChannel
 import com.kieronquinn.app.taptap.utils.notifications.TapTapNotificationId
 import com.kieronquinn.app.taptap.utils.realme.RealmeOverlayHelper
+import com.kieronquinn.app.taptap.utils.extensions.isServiceRunning
 import org.koin.core.component.inject
 
 /**
@@ -93,7 +94,7 @@ class LaunchSmartExpenseAction(
         return try {
             val pm = context.packageManager
             val info = pm.getPackageInfo(packageName, 0)
-            info.applicationInfo.enabled
+            info.applicationInfo?.enabled ?: false
         } catch (e: PackageManager.NameNotFoundException) {
             false
         } catch (e: Exception) {

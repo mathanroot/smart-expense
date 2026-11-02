@@ -20,7 +20,7 @@ import org.koin.core.scope.Scope
 class TapTapGestureSensorImpl(
     context: Context,
     private val handler: Handler,
-    isTripleTapEnabled: Boolean,
+    private val isTripleTapEnabled: Boolean,
     settings: TapTapSettings,
     internal val scope: Scope,
     private val tapModel: TapModel,
