@@ -91,6 +91,9 @@ Customized the open-source TapTap application for **Realme UI 7.0 (Android 15)**
 | [permission-analysis.md](file:///home/mathankumar/private/expense%20app/TapTap-master/permission-analysis.md) | **New** | Comprehensive permission audit and justification. |
 | [build-instructions.md](file:///home/mathankumar/private/expense%20app/TapTap-master/build-instructions.md) | **New** | CLI build instructions for Linux Mint. |
 | [realme-ui-7-setup.md](file:///home/mathankumar/private/expense%20app/TapTap-master/realme-ui-7-setup.md) | **New** | Realme UI 7.0 device setup guide & real-device test matrix. |
+| [columbus/build.gradle](file:///home/mathankumar/private/expense%20app/TapTap-master/columbus/build.gradle) | Modified | Replaced `all().each` with `all().configureEach` to fix protobuf configuration-time resolution warning. |
+| [app/AndroidManifest.xml](file:///home/mathankumar/private/expense%20app/app/src/main/AndroidManifest.xml) | Modified | Added `showWhenLocked="true"` and `turnScreenOn="true"` for Smart Expense lock-screen quick entry. |
+| [QuickEntryActivity.kt](file:///home/mathankumar/private/expense%20app/app/src/main/java/com/smartexpense/presentation/quickentry/QuickEntryActivity.kt) | Modified | Added `setShowWhenLocked(true)` and `setTurnScreenOn(true)` to enable instant entry directly from lockscreen. |
 
 ---
 
