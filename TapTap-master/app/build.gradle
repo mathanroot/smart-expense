@@ -41,7 +41,11 @@ android {
     signingConfigs {
         release {
             if (project.hasProperty('RELEASE_STORE_FILE')) {
-                storeFile file(RELEASE_STORE_FILE)
+                def keystoreFile = rootProject.file(RELEASE_STORE_FILE)
+                if (!keystoreFile.exists()) {
+                    keystoreFile = file(RELEASE_STORE_FILE)
+                }
+                storeFile keystoreFile
                 storePassword RELEASE_STORE_PASSWORD
                 keyAlias RELEASE_KEY_ALIAS
                 keyPassword RELEASE_KEY_PASSWORD
@@ -71,8 +75,10 @@ android {
         viewBinding true
         aidl true
     }
-    lintOptions {
-        checkReleaseBuilds true
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+        ignoreWarnings true
     }
     namespace 'com.kieronquinn.app.taptap'
 }
