@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Smart Expense</string>
+    <string name="quick_expense_title">Quick Expense</string>
+    <string name="quick_expense_short">Add Expense</string>
+    <string name="quick_expense_desc">Quickly record an expense</string>
+    <string name="tile_label">Add Expense</string>
+</resources>
