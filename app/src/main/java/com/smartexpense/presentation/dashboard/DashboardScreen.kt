@@ -40,7 +40,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.smartexpense.core.utils.CurrencyFormatter
+import com.smartexpense.core.utils.DateFilter
 import com.smartexpense.core.utils.DateTimeUtils
+import com.smartexpense.presentation.components.DateFilterBar
+import com.smartexpense.presentation.components.DateWiseBreakdownCard
 import com.smartexpense.presentation.dashboard.charts.CategoryPieChart
 import com.smartexpense.presentation.dashboard.charts.DailyExpenseChart
 import com.smartexpense.presentation.dashboard.charts.PaymentMethodDistributionChart
@@ -104,7 +107,133 @@ fun DashboardScreen(
             }
         }
 
-        // Hero Metric Card: Today's Spending
+        // Date & Month/Year Filter Bar
+        item {
+            DateFilterBar(
+                currentFilter = state.selectedFilter,
+                onFilterChanged = { viewModel.onDateFilterChanged(it) }
+            )
+        }
+
+        if (state.selectedFilter !is DateFilter.AllTime) {
+            // Filtered Spend Status Hero Card
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = DarkSurfaceCard),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(BrandPrimaryContainerDark, DarkSurfaceCard)
+                                )
+                            )
+                            .padding(20.dp)
+                    ) {
+                        Column {
+                            Text(
+                                text = "${state.selectedFilter.displayLabel().uppercase()} SPENDING",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = BrandSecondary,
+                                letterSpacing = 1.sp
+                            )
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            Text(
+                                text = CurrencyFormatter.format(state.filteredSummary.allTimeTotal, state.currencySymbol),
+                                style = MaterialTheme.typography.headlineLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White
+                            )
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column {
+                                    Text(
+                                        text = "Transactions",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = "${state.filteredSummary.totalTransactions}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White
+                                    )
+                                }
+
+                                Column {
+                                    Text(
+                                        text = "Daily Avg",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = CurrencyFormatter.format(state.filteredSummary.averageDaily, state.currencySymbol),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White
+                                    )
+                                }
+
+                                Column {
+                                    Text(
+                                        text = "Highest",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = CurrencyFormatter.format(state.filteredSummary.highestExpense, state.currencySymbol),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = BrandPrimary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Filtered Date-wise Bar Chart
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = DarkSurfaceCard)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "Date-wise Chart (${state.selectedFilter.shortLabel()})",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        DailyExpenseChart(dailyData = state.filteredDailySpending)
+                    }
+                }
+            }
+
+            // Date-wise Spend Breakdown List
+            item {
+                DateWiseBreakdownCard(
+                    dailyData = state.filteredDailySpending,
+                    currencySymbol = state.currencySymbol
+                )
+            }
+        } else {
+            // Hero Metric Card: Today's Spending
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -302,6 +431,7 @@ fun DashboardScreen(
                     DailyExpenseChart(dailyData = state.weeklySpending)
                 }
             }
+        }
         }
 
         // Category Breakdown Card

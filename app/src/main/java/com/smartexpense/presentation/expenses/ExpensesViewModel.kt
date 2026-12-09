@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.smartexpense.core.datastore.PreferencesManager
+import com.smartexpense.core.utils.DateFilter
 import com.smartexpense.data.entity.CategoryEntity
 import com.smartexpense.data.entity.ExpenseEntity
 import com.smartexpense.data.entity.PaymentMethodEntity
@@ -34,6 +35,8 @@ data class ExpensesUiState(
     val selectedPaymentMethodId: Long? = null,
     val startDate: Long? = null,
     val endDate: Long? = null,
+    val selectedDateFilter: DateFilter = DateFilter.AllTime,
+    val filteredTotalAmount: Double = 0.0,
     val sortOrder: SortOrder = SortOrder.NEWEST_FIRST,
     val expenseToEdit: ExpenseWithDetails? = null,
     val expenseToDelete: ExpenseWithDetails? = null,
@@ -108,6 +111,16 @@ class ExpensesViewModel(
         applyFiltersAndSorting()
     }
 
+    fun onDateFilterChanged(filter: DateFilter) {
+        val range = filter.toMillisRange()
+        _uiState.value = _uiState.value.copy(
+            selectedDateFilter = filter,
+            startDate = range?.first,
+            endDate = range?.second
+        )
+        applyFiltersAndSorting()
+    }
+
     fun onSortOrderChanged(order: SortOrder) {
         _uiState.value = _uiState.value.copy(sortOrder = order)
         applyFiltersAndSorting()
@@ -120,6 +133,7 @@ class ExpensesViewModel(
             selectedPaymentMethodId = null,
             startDate = null,
             endDate = null,
+            selectedDateFilter = DateFilter.AllTime,
             sortOrder = SortOrder.NEWEST_FIRST
         )
         applyFiltersAndSorting()
@@ -166,7 +180,11 @@ class ExpensesViewModel(
             SortOrder.LOWEST_FIRST -> result.sortedBy { it.expense.amount }
         }
 
-        _uiState.value = state.copy(filteredExpenses = result)
+        val total = result.sumOf { it.expense.amount }
+        _uiState.value = state.copy(
+            filteredExpenses = result,
+            filteredTotalAmount = total
+        )
     }
 
     fun onEditExpenseClicked(expense: ExpenseWithDetails) {

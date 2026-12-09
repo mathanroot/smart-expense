@@ -17,7 +17,9 @@ interface ExpenseRepository {
     suspend fun updateExpense(expense: ExpenseEntity)
     suspend fun deleteExpense(expense: ExpenseEntity)
     suspend fun getFinancialSummary(): FinancialSummary
+    suspend fun getFilteredSummary(startDate: Long, endDate: Long): FinancialSummary
     suspend fun getDailySpending(days: Int): List<DailySpending>
+    suspend fun getDailySpendingBetween(startDate: Long, endDate: Long): List<DailySpending>
     suspend fun getWeeklySpending(weeks: Int): List<DailySpending>
     suspend fun getCategorySpending(startDate: Long = 0, endDate: Long = Long.MAX_VALUE): List<CategorySpending>
     suspend fun getPaymentMethodSpending(startDate: Long = 0, endDate: Long = Long.MAX_VALUE): List<PaymentMethodSpending>

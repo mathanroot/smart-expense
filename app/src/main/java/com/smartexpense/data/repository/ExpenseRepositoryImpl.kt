@@ -90,6 +90,25 @@ class ExpenseRepositoryImpl(
         )
     }
 
+    override suspend fun getFilteredSummary(startDate: Long, endDate: Long): FinancialSummary =
+        withContext(Dispatchers.IO) {
+            val expenses = expenseDao.getExpensesBetweenDatesSync(startDate, endDate)
+            val total = expenses.sumOf { it.expense.amount }
+            val count = expenses.size
+            val highest = expenses.maxOfOrNull { it.expense.amount } ?: 0.0
+            val daysCount = DateTimeUtils.getDaysBetweenInclusive(startDate, endDate).coerceAtLeast(1)
+            val avgDaily = total / daysCount
+
+            FinancialSummary(
+                todayTotal = total,
+                monthTotal = total,
+                allTimeTotal = total,
+                averageDaily = avgDaily,
+                highestExpense = highest,
+                totalTransactions = count
+            )
+        }
+
     override suspend fun getDailySpending(days: Int): List<DailySpending> = withContext(Dispatchers.IO) {
         val result = mutableListOf<DailySpending>()
         val cal = Calendar.getInstance()
@@ -106,6 +125,41 @@ class ExpenseRepositoryImpl(
         }
         result
     }
+
+    override suspend fun getDailySpendingBetween(startDate: Long, endDate: Long): List<DailySpending> =
+        withContext(Dispatchers.IO) {
+            val expenses = expenseDao.getExpensesBetweenDatesSync(startDate, endDate)
+            val groupedByDayStart = expenses.groupBy { DateTimeUtils.getStartOfDay(it.expense.expenseDate) }
+
+            val startDay = DateTimeUtils.getStartOfDay(startDate)
+            val endDay = DateTimeUtils.getStartOfDay(endDate)
+            val totalDays = DateTimeUtils.getDaysBetweenInclusive(startDay, endDay)
+
+            // If range is <= 35 days (e.g., 1-10 days or a full month), show every day in the range
+            if (totalDays <= 35) {
+                val result = mutableListOf<DailySpending>()
+                val cal = Calendar.getInstance().apply { timeInMillis = startDay }
+                for (i in 0 until totalDays) {
+                    val dayStart = DateTimeUtils.getStartOfDay(cal.timeInMillis)
+                    val daySum = groupedByDayStart[dayStart]?.sumOf { it.expense.amount } ?: 0.0
+                    val label = DateTimeUtils.formatDate(dayStart, "dd")
+                    result.add(DailySpending(timestamp = dayStart, label = label, amount = daySum))
+                    cal.add(Calendar.DAY_OF_YEAR, 1)
+                }
+                result
+            } else {
+                // For larger ranges, show days that have expenses
+                groupedByDayStart.entries
+                    .sortedBy { it.key }
+                    .map { (dayStart, list) ->
+                        DailySpending(
+                            timestamp = dayStart,
+                            label = DateTimeUtils.formatDate(dayStart, "dd MMM"),
+                            amount = list.sumOf { it.expense.amount }
+                        )
+                    }
+            }
+        }
 
     override suspend fun getWeeklySpending(weeks: Int): List<DailySpending> = withContext(Dispatchers.IO) {
         val result = mutableListOf<DailySpending>()

@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.smartexpense.backup.BackupManager
+import com.smartexpense.core.utils.DateFilter
 import com.smartexpense.core.utils.DateTimeUtils
 import com.smartexpense.data.model.CategorySpending
+import com.smartexpense.data.model.DailySpending
 import com.smartexpense.data.model.ExpenseWithDetails
 import com.smartexpense.data.repository.ExpenseRepository
 import com.smartexpense.pdf.ExpensePdfGenerator
@@ -21,13 +23,18 @@ enum class ReportPeriod(val title: String) {
     THIS_WEEK("Weekly Report"),
     THIS_MONTH("Monthly Report"),
     THIS_YEAR("Yearly Report"),
-    ALL_TIME("All-Time Report")
+    ALL_TIME("All-Time Report"),
+    MONTH_YEAR("Pick Month"),
+    CUSTOM_RANGE("Custom Dates")
 }
 
 data class ReportsUiState(
     val selectedPeriod: ReportPeriod = ReportPeriod.THIS_MONTH,
+    val customFilter: DateFilter = DateFilter.currentMonth(),
+    val dateRangeLabel: String = "This Month",
     val previewExpenses: List<ExpenseWithDetails> = emptyList(),
     val previewCategorySummary: List<CategorySpending> = emptyList(),
+    val previewDailySpending: List<DailySpending> = emptyList(),
     val totalAmount: Double = 0.0,
     val transactionCount: Int = 0,
     val isGenerating: Boolean = false,
@@ -53,25 +60,69 @@ class ReportsViewModel(
         loadPeriodData(period)
     }
 
+    fun selectCustomFilter(period: ReportPeriod, filter: DateFilter) {
+        _uiState.value = _uiState.value.copy(
+            selectedPeriod = period,
+            customFilter = filter
+        )
+        loadPeriodData(period)
+    }
+
     private fun loadPeriodData(period: ReportPeriod) {
         viewModelScope.launch {
             val now = System.currentTimeMillis()
-            val (start, end) = when (period) {
-                ReportPeriod.TODAY -> DateTimeUtils.getStartOfDay(now) to DateTimeUtils.getEndOfDay(now)
-                ReportPeriod.YESTERDAY -> DateTimeUtils.getStartOfYesterday() to DateTimeUtils.getEndOfYesterday()
-                ReportPeriod.THIS_WEEK -> DateTimeUtils.getStartOfWeek() to DateTimeUtils.getEndOfDay(now)
-                ReportPeriod.THIS_MONTH -> DateTimeUtils.getStartOfMonth() to DateTimeUtils.getEndOfDay(now)
-                ReportPeriod.THIS_YEAR -> DateTimeUtils.getStartOfYear() to DateTimeUtils.getEndOfDay(now)
-                ReportPeriod.ALL_TIME -> 0L to Long.MAX_VALUE
+            val (start, end, label) = when (period) {
+                ReportPeriod.TODAY -> Triple(
+                    DateTimeUtils.getStartOfDay(now),
+                    DateTimeUtils.getEndOfDay(now),
+                    "Today (${DateTimeUtils.formatDate(now)})"
+                )
+                ReportPeriod.YESTERDAY -> Triple(
+                    DateTimeUtils.getStartOfYesterday(),
+                    DateTimeUtils.getEndOfYesterday(),
+                    "Yesterday"
+                )
+                ReportPeriod.THIS_WEEK -> Triple(
+                    DateTimeUtils.getStartOfWeek(),
+                    DateTimeUtils.getEndOfDay(now),
+                    "This Week"
+                )
+                ReportPeriod.THIS_MONTH -> Triple(
+                    DateTimeUtils.getStartOfMonth(),
+                    DateTimeUtils.getEndOfDay(now),
+                    "This Month"
+                )
+                ReportPeriod.THIS_YEAR -> Triple(
+                    DateTimeUtils.getStartOfYear(),
+                    DateTimeUtils.getEndOfDay(now),
+                    "This Year"
+                )
+                ReportPeriod.ALL_TIME -> Triple(0L, Long.MAX_VALUE, "All Time")
+                ReportPeriod.MONTH_YEAR, ReportPeriod.CUSTOM_RANGE -> {
+                    val filter = _uiState.value.customFilter
+                    val range = filter.toMillisRange()
+                    if (range != null) {
+                        Triple(range.first, range.second, filter.displayLabel())
+                    } else {
+                        Triple(0L, Long.MAX_VALUE, "All Time")
+                    }
+                }
             }
 
             val expenses = expenseRepository.getExpensesBetweenSync(start, end)
             val catSummary = expenseRepository.getCategorySpending(start, end)
+            val dailySpending = if (start > 0L && end < Long.MAX_VALUE) {
+                expenseRepository.getDailySpendingBetween(start, end)
+            } else {
+                emptyList()
+            }
             val total = expenses.sumOf { it.expense.amount }
 
             _uiState.value = _uiState.value.copy(
+                dateRangeLabel = label,
                 previewExpenses = expenses,
                 previewCategorySummary = catSummary,
+                previewDailySpending = dailySpending,
                 totalAmount = total,
                 transactionCount = expenses.size
             )
@@ -89,10 +140,9 @@ class ReportsViewModel(
 
         viewModelScope.launch {
             try {
-                val dateLabel = state.selectedPeriod.title
                 val file = pdfGenerator.generateReportPdf(
                     reportTitle = state.selectedPeriod.title,
-                    dateRangeLabel = dateLabel,
+                    dateRangeLabel = state.dateRangeLabel,
                     expenses = state.previewExpenses,
                     categorySummary = state.previewCategorySummary
                 )

@@ -56,9 +56,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.smartexpense.core.utils.CurrencyFormatter
+import com.smartexpense.core.utils.DateFilter
 import com.smartexpense.core.utils.DateTimeUtils
 import com.smartexpense.data.model.ExpenseWithDetails
+import com.smartexpense.presentation.components.DateFilterBar
 import com.smartexpense.ui.theme.BrandPrimary
+import com.smartexpense.ui.theme.BrandSecondary
 import com.smartexpense.ui.theme.DarkSurface
 import com.smartexpense.ui.theme.DarkSurfaceCard
 import com.smartexpense.ui.theme.DarkSurfaceVariant
@@ -229,6 +232,14 @@ fun ExpensesScreen(
 
         Spacer(modifier = Modifier.height(10.dp))
 
+        // Date & Month/Year Filter Bar
+        DateFilterBar(
+            currentFilter = state.selectedDateFilter,
+            onFilterChanged = { viewModel.onDateFilterChanged(it) }
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
         // Category Filter Chips Row
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
@@ -261,7 +272,63 @@ fun ExpensesScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Filtered Spend Summary Banner
+        val hasActiveFilter = state.selectedDateFilter !is DateFilter.AllTime ||
+            state.selectedCategoryId != null ||
+            state.searchQuery.isNotBlank()
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(DarkSurfaceCard)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(
+                    text = if (state.selectedDateFilter !is DateFilter.AllTime)
+                        state.selectedDateFilter.displayLabel()
+                    else
+                        "All Expenses",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = BrandSecondary,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "${state.filteredExpenses.size} transactions",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = CurrencyFormatter.format(state.filteredTotalAmount, state.currencySymbol),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = BrandPrimary
+                )
+                if (hasActiveFilter) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Reset",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(DarkSurfaceVariant)
+                            .clickable { viewModel.clearFilters() }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
 
         // Expenses List grouped by date
         val groupedExpenses = state.filteredExpenses.groupBy {
@@ -277,7 +344,7 @@ fun ExpensesScreen(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = if (state.searchQuery.isNotEmpty() || state.selectedCategoryId != null)
+                        text = if (hasActiveFilter)
                             "No matching transactions found"
                         else
                             "No expenses yet",
@@ -286,7 +353,10 @@ fun ExpensesScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Use Realme Dynamic Button or tap + to log an expense",
+                        text = if (hasActiveFilter)
+                            "Try changing the date/month filter or search query"
+                        else
+                            "Use Realme Dynamic Button or tap + to log an expense",
                         style = MaterialTheme.typography.bodySmall,
                         color = BrandPrimary
                     )
@@ -299,15 +369,29 @@ fun ExpensesScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 groupedExpenses.forEach { (dateHeader, expensesInDate) ->
+                    val dayTotal = expensesInDate.sumOf { it.expense.amount }
                     item(key = dateHeader) {
-                        Text(
-                            text = dateHeader,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = BrandPrimary,
-                            letterSpacing = 1.sp,
-                            modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 10.dp, bottom = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = dateHeader,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = BrandPrimary,
+                                letterSpacing = 1.sp
+                            )
+                            Text(
+                                text = CurrencyFormatter.format(dayTotal, state.currencySymbol),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = BrandSecondary
+                            )
+                        }
                     }
 
                     items(expensesInDate, key = { it.expense.id }) { item ->

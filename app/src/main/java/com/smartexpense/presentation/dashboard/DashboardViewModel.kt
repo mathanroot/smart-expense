@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.smartexpense.core.datastore.PreferencesManager
+import com.smartexpense.core.utils.DateFilter
 import com.smartexpense.data.model.CategorySpending
 import com.smartexpense.data.model.DailySpending
 import com.smartexpense.data.model.FinancialSummary
@@ -17,10 +18,13 @@ import kotlinx.coroutines.launch
 
 data class DashboardUiState(
     val summary: FinancialSummary = FinancialSummary(),
+    val filteredSummary: FinancialSummary = FinancialSummary(),
     val dailySpending: List<DailySpending> = emptyList(),
+    val filteredDailySpending: List<DailySpending> = emptyList(),
     val weeklySpending: List<DailySpending> = emptyList(),
     val categorySpending: List<CategorySpending> = emptyList(),
     val paymentMethodSpending: List<PaymentMethodSpending> = emptyList(),
+    val selectedFilter: DateFilter = DateFilter.AllTime,
     val currencySymbol: String = "₹",
     val isLoading: Boolean = true
 )
@@ -61,21 +65,51 @@ class DashboardViewModel(
         }
     }
 
-    private suspend fun loadMetrics() {
-        val summary = expenseRepository.getFinancialSummary()
-        val daily = expenseRepository.getDailySpending(7) // Last 7 days
-        val weekly = expenseRepository.getWeeklySpending(4) // Last 4 weeks
-        val categories = expenseRepository.getCategorySpending()
-        val paymentMethods = expenseRepository.getPaymentMethodSpending()
+    fun onDateFilterChanged(filter: DateFilter) {
+        _uiState.value = _uiState.value.copy(selectedFilter = filter)
+        viewModelScope.launch {
+            loadMetrics()
+        }
+    }
 
-        _uiState.value = _uiState.value.copy(
-            summary = summary,
-            dailySpending = daily,
-            weeklySpending = weekly,
-            categorySpending = categories,
-            paymentMethodSpending = paymentMethods,
-            isLoading = false
-        )
+    private suspend fun loadMetrics() {
+        val currentFilter = _uiState.value.selectedFilter
+        val range = currentFilter.toMillisRange()
+
+        val summary = expenseRepository.getFinancialSummary()
+        val daily = expenseRepository.getDailySpending(7)
+        val weekly = expenseRepository.getWeeklySpending(4)
+
+        if (range == null) {
+            val categories = expenseRepository.getCategorySpending()
+            val paymentMethods = expenseRepository.getPaymentMethodSpending()
+
+            _uiState.value = _uiState.value.copy(
+                summary = summary,
+                dailySpending = daily,
+                weeklySpending = weekly,
+                categorySpending = categories,
+                paymentMethodSpending = paymentMethods,
+                isLoading = false
+            )
+        } else {
+            val (start, end) = range
+            val filteredSummary = expenseRepository.getFilteredSummary(start, end)
+            val filteredDaily = expenseRepository.getDailySpendingBetween(start, end)
+            val categories = expenseRepository.getCategorySpending(start, end)
+            val paymentMethods = expenseRepository.getPaymentMethodSpending(start, end)
+
+            _uiState.value = _uiState.value.copy(
+                summary = summary,
+                filteredSummary = filteredSummary,
+                dailySpending = daily,
+                filteredDailySpending = filteredDaily,
+                weeklySpending = weekly,
+                categorySpending = categories,
+                paymentMethodSpending = paymentMethods,
+                isLoading = false
+            )
+        }
     }
 
     class Factory(

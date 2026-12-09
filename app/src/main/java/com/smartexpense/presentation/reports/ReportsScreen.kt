@@ -39,7 +39,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,6 +49,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.smartexpense.core.utils.CurrencyFormatter
+import com.smartexpense.core.utils.DateFilter
+import com.smartexpense.presentation.components.CustomDateRangePickerDialog
+import com.smartexpense.presentation.components.DateWiseBreakdownCard
+import com.smartexpense.presentation.components.MonthYearPickerDialog
 import com.smartexpense.ui.theme.BrandPrimary
 import com.smartexpense.ui.theme.BrandSecondary
 import com.smartexpense.ui.theme.DarkSurfaceCard
@@ -59,6 +65,31 @@ fun ReportsScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    var showMonthPicker by remember { mutableStateOf(false) }
+    var showRangePicker by remember { mutableStateOf(false) }
+
+    if (showMonthPicker) {
+        val initial = (state.customFilter as? DateFilter.MonthYear) ?: DateFilter.currentMonth()
+        MonthYearPickerDialog(
+            initialYear = initial.year,
+            initialMonth = initial.monthZeroBased,
+            onDismiss = { showMonthPicker = false },
+            onSelect = { year, month ->
+                viewModel.selectCustomFilter(ReportPeriod.MONTH_YEAR, DateFilter.MonthYear(year, month))
+                showMonthPicker = false
+            }
+        )
+    }
+
+    if (showRangePicker) {
+        CustomDateRangePickerDialog(
+            onDismiss = { showRangePicker = false },
+            onRangeSelected = { startMillis, endMillis ->
+                viewModel.selectCustomFilter(ReportPeriod.CUSTOM_RANGE, DateFilter.DateRange(startMillis, endMillis))
+                showRangePicker = false
+            }
+        )
+    }
 
     LaunchedEffect(state.message) {
         state.message?.let { msg ->
@@ -106,10 +137,21 @@ fun ReportsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(ReportPeriod.values()) { period ->
+                        val chipLabel = when (period) {
+                            ReportPeriod.MONTH_YEAR -> if (state.selectedPeriod == ReportPeriod.MONTH_YEAR) state.dateRangeLabel else period.title
+                            ReportPeriod.CUSTOM_RANGE -> if (state.selectedPeriod == ReportPeriod.CUSTOM_RANGE) state.dateRangeLabel else period.title
+                            else -> period.title
+                        }
                         FilterChip(
                             selected = state.selectedPeriod == period,
-                            onClick = { viewModel.selectPeriod(period) },
-                            label = { Text(period.title) },
+                            onClick = {
+                                when (period) {
+                                    ReportPeriod.MONTH_YEAR -> showMonthPicker = true
+                                    ReportPeriod.CUSTOM_RANGE -> showRangePicker = true
+                                    else -> viewModel.selectPeriod(period)
+                                }
+                            },
+                            label = { Text(chipLabel) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = BrandPrimary,
                                 selectedLabelColor = Color.Black
@@ -132,12 +174,19 @@ fun ReportsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "Report Preview",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
+                            Column {
+                                Text(
+                                    text = "Report Preview",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                                Text(
+                                    text = state.dateRangeLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = BrandPrimary
+                                )
+                            }
                             Icon(
                                 imageVector = Icons.Default.PictureAsPdf,
                                 contentDescription = null,
@@ -269,6 +318,15 @@ fun ReportsScreen(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text("Export All Transactions as CSV (Excel)", fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            if (state.previewDailySpending.isNotEmpty()) {
+                item {
+                    DateWiseBreakdownCard(
+                        dailyData = state.previewDailySpending,
+                        currencySymbol = "₹"
+                    )
                 }
             }
         }
