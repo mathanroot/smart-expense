@@ -52,4 +52,38 @@ class SmsDebitParserTest {
 
         assertNull("OTP SMS must be ignored", parsed)
     }
+
+    @Test
+    fun testCreditSmsMentioningDebitedIgnored() {
+        val sms = "Rs 500.00 credited to your A/c XX1234 on 18Dec26 as refund for earlier debited txn via UPI."
+        val parsed = SmsDebitParser.parse(sms)
+
+        assertNull("Credited/refund SMS must be ignored even if 'debited' appears", parsed)
+    }
+
+    @Test
+    fun testCrToAccountWithVpaIgnored() {
+        val sms = "Rs. 1,000.00 Cr to A/c XX1234 from VPA friend@okicici on 18-12-26."
+        val parsed = SmsDebitParser.parse(sms)
+
+        assertNull("Cr to A/c SMS must be ignored", parsed)
+    }
+
+    @Test
+    fun testCreditCardSpentSmsDetected() {
+        val sms = "INR 850.00 spent on your HDFC Credit Card ending 4321 at Amazon on 18-12-26."
+        val parsed = SmsDebitParser.parse(sms)
+
+        assertNotNull("Credit Card spend should be detected as an expense", parsed)
+        assertEquals(850.0, parsed!!.amount, 0.001)
+        assertEquals("Credit Card", parsed.paymentMethodName)
+    }
+
+    @Test
+    fun testFailedDebitSmsIgnored() {
+        val sms = "Your UPI txn of Rs 500.00 debited attempt has failed. Amount will not be deducted."
+        val parsed = SmsDebitParser.parse(sms)
+
+        assertNull("Failed transaction SMS must be ignored", parsed)
+    }
 }

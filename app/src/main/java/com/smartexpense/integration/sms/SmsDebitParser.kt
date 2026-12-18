@@ -17,16 +17,39 @@ object SmsDebitParser {
         Pattern.CASE_INSENSITIVE
     )
 
-    // Keywords that indicate a debit / expense
-    private val DEBIT_KEYWORDS = listOf(
-        "debited", "debit", "spent", "paid", "withdrawn", "sent rs", "sent inr",
-        "transferred to", "vpa", "upi txn", "purchase of", "charged", "deducted"
+    // Strict word-boundary regexes for actual outgoing debit/expense alerts
+    private val DEBIT_PATTERNS = listOf(
+        Pattern.compile("""\bdebited\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bspent\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bpaid\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bwithdrawn\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bdeducted\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bcharged\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bpurchase\s+of\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bsent\s+(?:rs|inr|₹)\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\btransferred\s+to\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bamt\s+dr\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bdr\.?\s+(?:from|to)\b""", Pattern.CASE_INSENSITIVE)
     )
 
-    // Keywords that indicate an incoming credit or non-expense
-    private val EXCLUDE_KEYWORDS = listOf(
-        "credited", "credit", "received", "deposited", "refund",
-        "cashback", "reversed", "salary", "otp", "mandate created"
+    // Strict word-boundary regexes for incoming credits, refunds, failures, OTPs, and requests.
+    // Note: Uses \bcredited\b (not "credit") so "Credit Card" debit alerts still work properly.
+    private val EXCLUDE_PATTERNS = listOf(
+        Pattern.compile("""\bcredited\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bcr\.?\s+to\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bamt\s+cr\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\breceived\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bdeposited\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\brefund(?:ed)?\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bcashback\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\breversed\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bsalary\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\botp\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bmandate\s+created\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bfailed\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bdeclined\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bunsuccessful\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bhas\s+requested\b""", Pattern.CASE_INSENSITIVE)
     )
 
     // Merchant extraction patterns: "to <merchant>", "at <merchant>", "info/ <merchant>"
@@ -39,15 +62,13 @@ object SmsDebitParser {
         if (messageBody.isBlank()) return null
         val lowerMessage = messageBody.lowercase()
 
-        // 1. Must NOT contain credit / refund keywords
-        for (exclude in EXCLUDE_KEYWORDS) {
-            if (lowerMessage.contains(exclude) && !lowerMessage.contains("debited")) {
-                return null
-            }
+        // 1. Always reject incoming credits, refunds, reversals, failed txns, and OTPs
+        if (EXCLUDE_PATTERNS.any { it.matcher(messageBody).find() }) {
+            return null
         }
 
-        // 2. Must contain at least one debit indicator
-        val isDebit = DEBIT_KEYWORDS.any { lowerMessage.contains(it) }
+        // 2. Must contain at least one explicit outgoing debit indicator
+        val isDebit = DEBIT_PATTERNS.any { it.matcher(messageBody).find() }
         if (!isDebit) return null
 
         // 3. Extract Amount
