@@ -26,7 +26,8 @@ object SmsDebitParser {
         Pattern.compile("""\bdeducted\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bcharged\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bpurchase\s+of\b""", Pattern.CASE_INSENSITIVE),
-        Pattern.compile("""\bsent\s+(?:rs|inr|₹)\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bpayment\s+of\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bsent\s+(?:rs|inr|₹)""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\btransferred\s+to\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bamt\s+dr\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bdr\.?\s+(?:from|to)\b""", Pattern.CASE_INSENSITIVE)
@@ -49,7 +50,11 @@ object SmsDebitParser {
         Pattern.compile("""\bfailed\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bdeclined\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bunsuccessful\b""", Pattern.CASE_INSENSITIVE),
-        Pattern.compile("""\bhas\s+requested\b""", Pattern.CASE_INSENSITIVE)
+        Pattern.compile("""\bhas\s+requested\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\b(?:paid|sent)\s+you\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bwin\s+(?:up\s+to|rs|inr|₹)""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bscratch\s+card\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\breward\b""", Pattern.CASE_INSENSITIVE)
     )
 
     // Merchant extraction patterns: "to <merchant>", "at <merchant>", "info/ <merchant>"

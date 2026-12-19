@@ -86,4 +86,40 @@ class SmsDebitParserTest {
 
         assertNull("Failed transaction SMS must be ignored", parsed)
     }
+
+    @Test
+    fun testGooglePayUnder500NotificationDetected() {
+        val notif = "Paid ₹150.00 to Tea Shop via Google Pay"
+        val parsed = SmsDebitParser.parse(notif)
+
+        assertNotNull(parsed)
+        assertEquals(150.0, parsed!!.amount, 0.001)
+        assertEquals("UPI", parsed.paymentMethodName)
+    }
+
+    @Test
+    fun testPaytmUnder500NotificationDetected() {
+        val notif = "Payment of ₹45 to Metro Coffee successful"
+        val parsed = SmsDebitParser.parse(notif)
+
+        assertNotNull(parsed)
+        assertEquals(45.0, parsed!!.amount, 0.001)
+        assertEquals("UPI", parsed.paymentMethodName)
+    }
+
+    @Test
+    fun testIncomingPaidYouNotificationIgnored() {
+        val notif = "Ramesh paid you ₹150.00 on Google Pay"
+        val parsed = SmsDebitParser.parse(notif)
+
+        assertNull("Incoming 'paid you' notification must be ignored", parsed)
+    }
+
+    @Test
+    fun testPromoScratchCardNotificationIgnored() {
+        val notif = "Win up to ₹500 cashback on your next UPI payment!"
+        val parsed = SmsDebitParser.parse(notif)
+
+        assertNull("Promotional notification must be ignored", parsed)
+    }
 }
