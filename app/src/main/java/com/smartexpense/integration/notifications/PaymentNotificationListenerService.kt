@@ -33,7 +33,9 @@ class PaymentNotificationListenerService : NotificationListenerService() {
             "com.axis.mobile",                         // Axis Mobile
             "com.msf.kbank.mobile",                    // Kotak Mobile Banking
             "com.bankofbaroda.mconnect",               // bob World
-            "com.fss.pnbpsp"                           // PNB One / UPI
+            "com.fss.pnbpsp",                          // PNB One / UPI
+            "com.google.android.apps.messaging",       // Google Messages (catches RCS bank alerts)
+            "com.android.mms"                          // System Messages app
         )
 
         fun isNotificationAccessEnabled(context: Context): Boolean {

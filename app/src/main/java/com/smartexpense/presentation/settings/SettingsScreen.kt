@@ -104,6 +104,25 @@ fun SettingsScreen(
         hasSmsPermission = isGranted
     }
 
+    var hasNotificationPermission by remember {
+        mutableStateOf(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                androidx.core.content.ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+            } else {
+                true
+            }
+        )
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        hasNotificationPermission = isGranted
+    }
+
     LaunchedEffect(state.message) {
         state.message?.let { msg ->
             snackbarHostState.showSnackbar(msg)
@@ -385,14 +404,68 @@ fun SettingsScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        if (!hasNotificationPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            Button(
+                                onClick = {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = WarningAmber)
+                            ) {
+                                Text(
+                                    text = "Allow Notifications (Required on Android 13+)",
+                                    color = Color.Black,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                val intent = Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:${context.packageName}")
+                                )
+                                context.startActivity(intent)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                        ) {
+                            Text(
+                                text = "Open App Info (Realme Auto-Launch & Restricted Settings)",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        var sampleSmsText by remember {
+                            mutableStateOf(
+                                "Dear SBI User, your A/c XX1234 is debited by Rs 350.00 on 02-Nov-26 by UPI to HPCL Petrol. Avl Bal Rs 8,450.00"
+                            )
+                        }
+
+                        androidx.compose.material3.OutlinedTextField(
+                            value = sampleSmsText,
+                            onValueChange = { sampleSmsText = it },
+                            label = { Text("Paste any bank SMS to test", fontSize = 11.sp) },
+                            modifier = Modifier.fillMaxWidth(),
+                            maxLines = 3,
+                            textStyle = MaterialTheme.typography.bodySmall.copy(color = Color.White),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
 
                         // Test Simulator Button
                         Button(
                             onClick = {
-                                viewModel.testSmsSimulation(
-                                    "Dear SBI User, your A/c XX1234 is debited by Rs 350.00 on 02-Nov-26 by UPI to HPCL Petrol. Avl Bal Rs 8,450.00"
-                                )
+                                viewModel.testSmsSimulation(sampleSmsText)
                             },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = DarkSurfaceVariant)

@@ -20,6 +20,7 @@ object SmsDebitParser {
     // Strict word-boundary regexes for actual outgoing debit/expense alerts
     private val DEBIT_PATTERNS = listOf(
         Pattern.compile("""\bdebited\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bdebit\s+(?:of|alert|from|txn|transaction)\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bspent\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bpaid\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bwithdrawn\b""", Pattern.CASE_INSENSITIVE),
@@ -28,7 +29,7 @@ object SmsDebitParser {
         Pattern.compile("""\bpurchase\s+of\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bpayment\s+of\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bsent\s+(?:rs|inr|₹)""", Pattern.CASE_INSENSITIVE),
-        Pattern.compile("""\btransferred\s+to\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\btransferred\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bamt\s+dr\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bdr\.?\s+(?:from|to)\b""", Pattern.CASE_INSENSITIVE)
     )
