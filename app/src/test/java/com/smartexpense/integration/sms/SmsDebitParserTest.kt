@@ -122,4 +122,14 @@ class SmsDebitParserTest {
 
         assertNull("Promotional notification must be ignored", parsed)
     }
+
+    @Test
+    fun testSbiDebitAndCreditedToVpaDetected() {
+        val sms = "Dear SBI User, your A/c X1234-debited by Rs 500.00 on 23Dec26 and credited to VPA hpcl@okaxis Ref No 123456."
+        val parsed = SmsDebitParser.parse(sms)
+
+        assertNotNull("Debit SMS mentioning 'credited to VPA' must still be detected", parsed)
+        assertEquals(500.0, parsed!!.amount, 0.001)
+        assertEquals("UPI", parsed.paymentMethodName)
+    }
 }

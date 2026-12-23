@@ -17,7 +17,7 @@ import com.smartexpense.presentation.quickentry.QuickEntryActivity
  */
 object DebitTriggerCoordinator {
 
-    private const val DEDUP_WINDOW_MS = 30_000L
+    private const val DEDUP_WINDOW_MS = 10_000L
 
     private var lastAmount: Double? = null
     private var lastTimestampMs: Long = 0L

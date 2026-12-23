@@ -20,7 +20,7 @@ object SmsDebitParser {
     // Strict word-boundary regexes for actual outgoing debit/expense alerts
     private val DEBIT_PATTERNS = listOf(
         Pattern.compile("""\bdebited\b""", Pattern.CASE_INSENSITIVE),
-        Pattern.compile("""\bdebit\s+(?:of|alert|from|txn|transaction)\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bdebit\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bspent\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bpaid\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bwithdrawn\b""", Pattern.CASE_INSENSITIVE),
@@ -30,14 +30,16 @@ object SmsDebitParser {
         Pattern.compile("""\bpayment\s+of\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bsent\s+(?:rs|inr|₹)""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\btransferred\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bupi\s+txn\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bamt\s+dr\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bdr\.?\s+(?:from|to)\b""", Pattern.CASE_INSENSITIVE)
     )
 
-    // Strict word-boundary regexes for incoming credits, refunds, failures, OTPs, and requests.
-    // Note: Uses \bcredited\b (not "credit") so "Credit Card" debit alerts still work properly.
+    // Rejects incoming credits TO YOUR account, refunds, failures, OTPs, and promos.
+    // Allows outgoing bank debits that say "debited from A/c ... and credited to VPA ...".
     private val EXCLUDE_PATTERNS = listOf(
-        Pattern.compile("""\bcredited\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\bcredited\s+(?:to\s+(?:your|a\/c|acct|account)|with|in\s+your)\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\b(?:has\s+been|is|was)\s+credited\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bcr\.?\s+to\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bamt\s+cr\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\breceived\b""", Pattern.CASE_INSENSITIVE),
@@ -68,7 +70,7 @@ object SmsDebitParser {
         if (messageBody.isBlank()) return null
         val lowerMessage = messageBody.lowercase()
 
-        // 1. Always reject incoming credits, refunds, reversals, failed txns, and OTPs
+        // 1. Reject incoming credits to your account, refunds, reversals, failed txns, and OTPs
         if (EXCLUDE_PATTERNS.any { it.matcher(messageBody).find() }) {
             return null
         }
