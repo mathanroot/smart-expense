@@ -1,5 +1,6 @@
 package com.smartexpense.data.repository
 
+import android.content.Context
 import com.smartexpense.core.utils.DateTimeUtils
 import com.smartexpense.data.dao.ExpenseDao
 import com.smartexpense.data.entity.ExpenseEntity
@@ -8,6 +9,7 @@ import com.smartexpense.data.model.DailySpending
 import com.smartexpense.data.model.ExpenseWithDetails
 import com.smartexpense.data.model.FinancialSummary
 import com.smartexpense.data.model.PaymentMethodSpending
+import com.smartexpense.widget.SmartExpenseWidgetProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -15,7 +17,8 @@ import java.util.Calendar
 import java.util.Locale
 
 class ExpenseRepositoryImpl(
-    private val expenseDao: ExpenseDao
+    private val expenseDao: ExpenseDao,
+    private val appContext: Context? = null
 ) : ExpenseRepository {
 
     override fun getAllExpenses(): Flow<List<ExpenseWithDetails>> =
@@ -36,17 +39,23 @@ class ExpenseRepositoryImpl(
 
     override suspend fun insertExpense(expense: ExpenseEntity): Long =
         withContext(Dispatchers.IO) {
-            expenseDao.insertExpense(expense)
+            val id = expenseDao.insertExpense(expense)
+            appContext?.let { SmartExpenseWidgetProvider.refreshAll(it) }
+            id
         }
 
     override suspend fun updateExpense(expense: ExpenseEntity) =
         withContext(Dispatchers.IO) {
             expenseDao.updateExpense(expense)
+            appContext?.let { SmartExpenseWidgetProvider.refreshAll(it) }
+            Unit
         }
 
     override suspend fun deleteExpense(expense: ExpenseEntity) =
         withContext(Dispatchers.IO) {
             expenseDao.deleteExpense(expense)
+            appContext?.let { SmartExpenseWidgetProvider.refreshAll(it) }
+            Unit
         }
 
     override suspend fun getFinancialSummary(): FinancialSummary = withContext(Dispatchers.IO) {
@@ -242,9 +251,13 @@ class ExpenseRepositoryImpl(
 
     override suspend fun deleteAllExpenses() = withContext(Dispatchers.IO) {
         expenseDao.deleteAllExpenses()
+        appContext?.let { SmartExpenseWidgetProvider.refreshAll(it) }
+        Unit
     }
 
     override suspend fun insertAll(expenses: List<ExpenseEntity>) = withContext(Dispatchers.IO) {
         expenseDao.insertAll(expenses)
+        appContext?.let { SmartExpenseWidgetProvider.refreshAll(it) }
+        Unit
     }
 }

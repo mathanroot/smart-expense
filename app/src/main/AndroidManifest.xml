@@ -107,6 +107,19 @@
                 android:value="quick_expense_overlay" />
         </service>
 
+        <!-- Home Screen Widget (Android 10 to latest) -->
+        <receiver
+            android:name=".widget.SmartExpenseWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/smart_expense_widget_info" />
+        </receiver>
+
     </application>
 
 </manifest>

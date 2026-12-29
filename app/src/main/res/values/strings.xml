@@ -4,4 +4,6 @@
     <string name="quick_expense_short">Add Expense</string>
     <string name="quick_expense_desc">Quickly record an expense</string>
     <string name="tile_label">Add Expense</string>
+    <string name="widget_name">Smart Expense – Spend Summary</string>
+    <string name="widget_description">Shows Today\'s Spend, This Month\'s Total, and a 1-tap + button for Quick Expense Entry</string>
 </resources>

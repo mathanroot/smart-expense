@@ -23,7 +23,7 @@ class AppContainer(private val context: Context) {
     }
 
     val expenseRepository: ExpenseRepository by lazy {
-        ExpenseRepositoryImpl(database.expenseDao())
+        ExpenseRepositoryImpl(database.expenseDao(), context.applicationContext)
     }
 
     val categoryRepository: CategoryRepository by lazy {
