@@ -8,7 +8,9 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.smartexpense.core.utils.CurrencyFormatter
+import com.smartexpense.presentation.quickentry.FloatingQuickExpenseService
 import com.smartexpense.presentation.quickentry.QuickEntryActivity
 
 /**
@@ -54,10 +56,18 @@ object DebitTriggerCoordinator {
         }
 
         if (canDrawOverlays) {
+            // Launch true WindowManager overlay via foreground service (bypasses Android 14/15 BAL blocks)
             try {
-                context.startActivity(quickEntryIntent)
+                val overlayServiceIntent = Intent(context, FloatingQuickExpenseService::class.java).apply {
+                    putExtra(SmsReceiver.EXTRA_PREFILLED_AMOUNT, debitInfo.amount)
+                    putExtra(SmsReceiver.EXTRA_PREFILLED_REASON, debitInfo.merchant ?: "")
+                    putExtra(SmsReceiver.EXTRA_PREFILLED_PAYMENT, debitInfo.paymentMethodName)
+                }
+                ContextCompat.startForegroundService(context, overlayServiceIntent)
             } catch (_: Exception) {
-                // Fallback notification below handles restricted background activity starts
+                try {
+                    context.startActivity(quickEntryIntent)
+                } catch (_: Exception) {}
             }
         }
 

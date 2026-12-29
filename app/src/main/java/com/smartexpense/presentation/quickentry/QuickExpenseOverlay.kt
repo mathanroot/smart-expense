@@ -335,85 +335,127 @@ fun QuickExpenseOverlay(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        // Category Chip / Dropdown
-                        Box(modifier = Modifier.weight(1f)) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(DarkSurfaceVariant)
-                                    .clickable { categoryDropdownExpanded = true }
-                                    .padding(horizontal = 12.dp, vertical = 10.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(
-                                        text = state.selectedCategory?.name ?: "Category",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = Color.White,
-                                        maxLines = 1
-                                    )
-                                    Text(text = "▼", color = BrandPrimary, fontSize = 10.sp)
+                        // Category Selector Button
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (categoryDropdownExpanded) Color(0x3320C77A) else DarkSurfaceVariant)
+                                .clickable {
+                                    categoryDropdownExpanded = !categoryDropdownExpanded
+                                    if (categoryDropdownExpanded) paymentDropdownExpanded = false
                                 }
-                            }
-
-                            DropdownMenu(
-                                expanded = categoryDropdownExpanded,
-                                onDismissRequest = { categoryDropdownExpanded = false },
-                                modifier = Modifier.background(DarkSurface)
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                state.categories.forEach { category ->
-                                    DropdownMenuItem(
-                                        text = { Text(category.name, color = Color.White) },
-                                        onClick = {
+                                Text(
+                                    text = state.selectedCategory?.name ?: "Category",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Color.White,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = if (categoryDropdownExpanded) "▲" else "▼",
+                                    color = BrandPrimary,
+                                    fontSize = 10.sp
+                                )
+                            }
+                        }
+
+                        // Payment Method Selector Button
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (paymentDropdownExpanded) Color(0x3320C77A) else DarkSurfaceVariant)
+                                .clickable {
+                                    paymentDropdownExpanded = !paymentDropdownExpanded
+                                    if (paymentDropdownExpanded) categoryDropdownExpanded = false
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = state.selectedPaymentMethod?.name ?: "Payment",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Color.White,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = if (paymentDropdownExpanded) "▲" else "▼",
+                                    color = BrandPrimary,
+                                    fontSize = 10.sp
+                                )
+                            }
+                        }
+                    }
+
+                    // Inline Category Picker Grid (safe inside both Activity and WindowManager Overlay)
+                    AnimatedVisibility(visible = categoryDropdownExpanded) {
+                        FlowRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            state.categories.forEach { category ->
+                                val isSelected = state.selectedCategory?.id == category.id
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (isSelected) BrandPrimary else DarkSurface)
+                                        .clickable {
                                             viewModel.onCategorySelected(category)
                                             categoryDropdownExpanded = false
                                         }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = category.name,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isSelected) Color.Black else Color.White,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                                     )
                                 }
                             }
                         }
+                    }
 
-                        // Payment Method Chip / Dropdown
-                        Box(modifier = Modifier.weight(1f)) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(DarkSurfaceVariant)
-                                    .clickable { paymentDropdownExpanded = true }
-                                    .padding(horizontal = 12.dp, vertical = 10.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(
-                                        text = state.selectedPaymentMethod?.name ?: "Payment",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = Color.White,
-                                        maxLines = 1
-                                    )
-                                    Text(text = "▼", color = BrandPrimary, fontSize = 10.sp)
-                                }
-                            }
-
-                            DropdownMenu(
-                                expanded = paymentDropdownExpanded,
-                                onDismissRequest = { paymentDropdownExpanded = false },
-                                modifier = Modifier.background(DarkSurface)
-                            ) {
-                                state.paymentMethods.forEach { method ->
-                                    DropdownMenuItem(
-                                        text = { Text(method.name, color = Color.White) },
-                                        onClick = {
+                    // Inline Payment Method Picker Grid
+                    AnimatedVisibility(visible = paymentDropdownExpanded) {
+                        FlowRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            state.paymentMethods.forEach { method ->
+                                val isSelected = state.selectedPaymentMethod?.id == method.id
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (isSelected) BrandPrimary else DarkSurface)
+                                        .clickable {
                                             viewModel.onPaymentMethodSelected(method)
                                             paymentDropdownExpanded = false
                                         }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = method.name,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isSelected) Color.Black else Color.White,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                                     )
                                 }
                             }
