@@ -2,6 +2,7 @@
     <color name="primary">#20C77A</color>
     <color name="primary_variant">#159B5C</color>
     <color name="background_dark">#101412</color>
+    <color name="icon_background">#111713</color>
     <color name="surface_dark">#1A211D</color>
     <color name="transparent">#00000000</color>
     <color name="scrim">#80000000</color>
