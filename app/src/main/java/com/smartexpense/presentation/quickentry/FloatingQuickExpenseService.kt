@@ -172,7 +172,18 @@ class FloatingQuickExpenseService : Service(), LifecycleOwner, SavedStateRegistr
             rootContainer = container
             lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
             lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            com.smartexpense.integration.sms.DebitTriggerCoordinator.recordLog(
+                this,
+                "Overlay addView failed (${e.javaClass.simpleName}: ${e.message})"
+            )
+            // Fallback to QuickEntryActivity if WindowManager.addView fails
+            try {
+                val fallback = Intent(this, QuickEntryActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                }
+                startActivity(fallback)
+            } catch (_: Exception) {}
             stopSelf()
         }
     }

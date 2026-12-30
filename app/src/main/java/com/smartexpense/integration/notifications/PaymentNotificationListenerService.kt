@@ -68,6 +68,6 @@ class PaymentNotificationListenerService : NotificationListenerService() {
         if (combined.isBlank()) return
 
         val parsedInfo = SmsDebitParser.parse(combined) ?: return
-        DebitTriggerCoordinator.triggerQuickEntry(applicationContext, parsedInfo)
+        DebitTriggerCoordinator.triggerQuickEntry(applicationContext, parsedInfo, source = "Notification")
     }
 }

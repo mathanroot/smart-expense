@@ -25,6 +25,7 @@ class PreferencesManager(private val context: Context) {
         val KEY_AUTO_CLOSE_QUICK_ENTRY = booleanPreferencesKey("auto_close_quick_entry")
         val KEY_THEME = stringPreferencesKey("app_theme")
         val KEY_DATE_FORMAT = stringPreferencesKey("date_format")
+        val KEY_LAST_DETECTION_LOG = stringPreferencesKey("last_detection_log")
     }
 
     val currencySymbolFlow: Flow<String> = context.dataStore.data.map { prefs ->
@@ -59,6 +60,10 @@ class PreferencesManager(private val context: Context) {
         prefs[KEY_THEME] ?: "SYSTEM"
     }
 
+    val lastDetectionLogFlow: Flow<String> = context.dataStore.data.map { prefs ->
+        prefs[KEY_LAST_DETECTION_LOG] ?: "No SMS or payment notification processed yet."
+    }
+
     suspend fun setCurrencySymbol(symbol: String) {
         context.dataStore.edit { it[KEY_CURRENCY_SYMBOL] = symbol }
     }
@@ -81,5 +86,9 @@ class PreferencesManager(private val context: Context) {
 
     suspend fun setTheme(theme: String) {
         context.dataStore.edit { it[KEY_THEME] = theme }
+    }
+
+    suspend fun setLastDetectionLog(log: String) {
+        context.dataStore.edit { it[KEY_LAST_DETECTION_LOG] = log }
     }
 }

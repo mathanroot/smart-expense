@@ -9,13 +9,18 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.smartexpense.core.datastore.PreferencesManager
 import com.smartexpense.core.utils.CurrencyFormatter
+import com.smartexpense.core.utils.DateTimeUtils
 import com.smartexpense.presentation.quickentry.FloatingQuickExpenseService
 import com.smartexpense.presentation.quickentry.QuickEntryActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * Coordinates launching the Quick Expense overlay and heads-up notification from
- * both Bank SMS and UPI App Notifications, suppressing duplicates within a 30-second window.
+ * both Bank SMS and UPI App Notifications, suppressing duplicates within a 10-second window.
  */
 object DebitTriggerCoordinator {
 
@@ -24,14 +29,26 @@ object DebitTriggerCoordinator {
     private var lastAmount: Double? = null
     private var lastTimestampMs: Long = 0L
 
+    fun recordLog(context: Context, status: String) {
+        val time = DateTimeUtils.formatTime(System.currentTimeMillis())
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                PreferencesManager(context.applicationContext)
+                    .setLastDetectionLog("[$time] $status")
+            } catch (_: Exception) {}
+        }
+    }
+
     @Synchronized
-    fun triggerQuickEntry(context: Context, debitInfo: ParsedDebitInfo) {
+    fun triggerQuickEntry(
+        context: Context,
+        debitInfo: ParsedDebitInfo,
+        source: String = "SMS"
+    ) {
         val now = System.currentTimeMillis()
         if (lastAmount == debitInfo.amount && (now - lastTimestampMs) < DEDUP_WINDOW_MS) {
             return
         }
-        lastAmount = debitInfo.amount
-        lastTimestampMs = now
 
         val quickEntryIntent = Intent(context, QuickEntryActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
@@ -55,8 +72,10 @@ object DebitTriggerCoordinator {
             true
         }
 
+        var popupLaunched = false
+        val statusMsg = StringBuilder("$source matched ₹${debitInfo.amount}")
+
         if (canDrawOverlays) {
-            // Launch true WindowManager overlay via foreground service (bypasses Android 14/15 BAL blocks)
             try {
                 val overlayServiceIntent = Intent(context, FloatingQuickExpenseService::class.java).apply {
                     putExtra(SmsReceiver.EXTRA_PREFILLED_AMOUNT, debitInfo.amount)
@@ -64,13 +83,29 @@ object DebitTriggerCoordinator {
                     putExtra(SmsReceiver.EXTRA_PREFILLED_PAYMENT, debitInfo.paymentMethodName)
                 }
                 ContextCompat.startForegroundService(context, overlayServiceIntent)
-            } catch (_: Exception) {
+                popupLaunched = true
+                statusMsg.append(" → Overlay started")
+            } catch (e: Exception) {
+                statusMsg.append(" → Overlay FGS failed (${e.javaClass.simpleName})")
                 try {
                     context.startActivity(quickEntryIntent)
-                } catch (_: Exception) {}
+                    popupLaunched = true
+                    statusMsg.append(" → Fallback Activity started")
+                } catch (ae: Exception) {
+                    statusMsg.append(" → Activity blocked (${ae.javaClass.simpleName})")
+                }
             }
+        } else {
+            statusMsg.append(" → Overlay permission OFF (notification only)")
         }
 
+        // Only lock out duplicates if popup actually launched (so SMS_RECEIVED can still rescue a blocked Notification trigger)
+        if (popupLaunched) {
+            lastAmount = debitInfo.amount
+            lastTimestampMs = now
+        }
+
+        recordLog(context, statusMsg.toString())
         showHeadsUpNotification(context, debitInfo, pendingIntent)
     }
 

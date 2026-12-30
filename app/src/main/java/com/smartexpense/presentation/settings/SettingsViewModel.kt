@@ -30,6 +30,7 @@ data class SettingsUiState(
     val pendingRestoreUri: Uri? = null,
     val isBackingUp: Boolean = false,
     val showClearDataDialog: Boolean = false,
+    val lastDetectionLog: String = "No SMS or payment notification processed yet.",
     val message: String? = null
 )
 
@@ -69,6 +70,11 @@ class SettingsViewModel(
                 _uiState.value = _uiState.value.copy(autoCloseQuickEntry = autoClose)
             }
         }
+        viewModelScope.launch {
+            preferencesManager.lastDetectionLogFlow.collectLatest { log ->
+                _uiState.value = _uiState.value.copy(lastDetectionLog = log)
+            }
+        }
     }
 
     private fun loadHardwareConfigs() {
@@ -105,13 +111,11 @@ class SettingsViewModel(
     fun testSmsSimulation(sampleText: String) {
         val parsed = com.smartexpense.integration.sms.SmsDebitParser.parse(sampleText)
         if (parsed != null) {
-            val intent = android.content.Intent(context, com.smartexpense.presentation.quickentry.QuickEntryActivity::class.java).apply {
-                flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra(com.smartexpense.integration.sms.SmsReceiver.EXTRA_PREFILLED_AMOUNT, parsed.amount)
-                putExtra(com.smartexpense.integration.sms.SmsReceiver.EXTRA_PREFILLED_REASON, parsed.merchant ?: "")
-                putExtra(com.smartexpense.integration.sms.SmsReceiver.EXTRA_PREFILLED_PAYMENT, parsed.paymentMethodName)
-            }
-            context.startActivity(intent)
+            com.smartexpense.integration.sms.DebitTriggerCoordinator.triggerQuickEntry(
+                context = context,
+                debitInfo = parsed,
+                source = "Test"
+            )
         } else {
             _uiState.value = _uiState.value.copy(
                 message = "Could not detect debit amount in sample message. Make sure it contains 'debited by Rs...' or 'paid Rs...'"

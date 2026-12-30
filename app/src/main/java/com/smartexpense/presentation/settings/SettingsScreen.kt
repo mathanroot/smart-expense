@@ -483,6 +483,23 @@ fun SettingsScreen(
                             )
                         }
 
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(DarkSurfaceVariant)
+                                .padding(10.dp)
+                        ) {
+                            Text(
+                                text = "Last Status: ${state.lastDetectionLog}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = BrandPrimary,
+                                fontSize = 11.sp
+                            )
+                        }
+
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = "ℹ️ Manual entry is always available anytime by opening the app, clicking the '+' button, or double-pressing your power button.",

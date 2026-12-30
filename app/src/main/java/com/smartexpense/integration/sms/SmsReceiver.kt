@@ -29,8 +29,12 @@ class SmsReceiver : BroadcastReceiver() {
                 fullMessage.append(sms.displayMessageBody)
             }
 
-            val parsedInfo = SmsDebitParser.parse(fullMessage.toString()) ?: return
-            DebitTriggerCoordinator.triggerQuickEntry(context, parsedInfo)
+            val parsedInfo = SmsDebitParser.parse(fullMessage.toString())
+            if (parsedInfo == null) {
+                DebitTriggerCoordinator.recordLog(context, "SMS received → Ignored (not a debit alert)")
+                return
+            }
+            DebitTriggerCoordinator.triggerQuickEntry(context, parsedInfo, source = "SMS")
         } catch (_: Exception) {
             // Fail safely without crashing the system SMS dispatcher
         }
