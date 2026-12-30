@@ -35,11 +35,8 @@ object SmsDebitParser {
         Pattern.compile("""\bdr\.?\s+(?:from|to)\b""", Pattern.CASE_INSENSITIVE)
     )
 
-    // Rejects incoming credits TO YOUR account, refunds, failures, OTPs, and promos.
-    // Allows outgoing bank debits that say "debited from A/c ... and credited to VPA ...".
-    private val EXCLUDE_PATTERNS = listOf(
-        Pattern.compile("""\bcredited\s+(?:to\s+(?:your|a\/c|acct|account)|with|in\s+your)\b""", Pattern.CASE_INSENSITIVE),
-        Pattern.compile("""\b(?:has\s+been|is|was)\s+credited\b""", Pattern.CASE_INSENSITIVE),
+    // Always-reject patterns (refunds, reversals, failures, OTPs, promos, incoming transfers)
+    private val HARD_EXCLUDE_PATTERNS = listOf(
         Pattern.compile("""\bcr\.?\s+to\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bamt\s+cr\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\breceived\b""", Pattern.CASE_INSENSITIVE),
@@ -47,6 +44,7 @@ object SmsDebitParser {
         Pattern.compile("""\brefund(?:ed)?\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bcashback\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\breversed\b""", Pattern.CASE_INSENSITIVE),
+        Pattern.compile("""\breversal\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bsalary\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\botp\b""", Pattern.CASE_INSENSITIVE),
         Pattern.compile("""\bmandate\s+created\b""", Pattern.CASE_INSENSITIVE),
@@ -60,6 +58,8 @@ object SmsDebitParser {
         Pattern.compile("""\breward\b""", Pattern.CASE_INSENSITIVE)
     )
 
+    private val CREDITED_WORD_PATTERN = Pattern.compile("""\bcredited\b""", Pattern.CASE_INSENSITIVE)
+
     // Merchant extraction patterns: "to <merchant>", "at <merchant>", "info/ <merchant>"
     private val MERCHANT_PATTERNS = listOf(
         Pattern.compile("""(?:to|at|vpa|info\/|towards)\s+([A-Za-z0-9\s._@]{2,30})(?:\s+on|\s+ref|\s+txn|\s+via|\.|\,|$|\s+dated)""", Pattern.CASE_INSENSITIVE),
@@ -70,16 +70,33 @@ object SmsDebitParser {
         if (messageBody.isBlank()) return null
         val lowerMessage = messageBody.lowercase()
 
-        // 1. Reject incoming credits to your account, refunds, reversals, failed txns, and OTPs
-        if (EXCLUDE_PATTERNS.any { it.matcher(messageBody).find() }) {
+        // 1. Always reject refunds, reversals, failures, OTPs, incoming transfers, and promos
+        if (HARD_EXCLUDE_PATTERNS.any { it.matcher(messageBody).find() }) {
             return null
         }
 
-        // 2. Must contain at least one explicit outgoing debit indicator
-        val isDebit = DEBIT_PATTERNS.any { it.matcher(messageBody).find() }
-        if (!isDebit) return null
+        // 2. Find earliest debit indicator position
+        var firstDebitIndex = Int.MAX_VALUE
+        for (pattern in DEBIT_PATTERNS) {
+            val m = pattern.matcher(messageBody)
+            if (m.find() && m.start() < firstDebitIndex) {
+                firstDebitIndex = m.start()
+            }
+        }
+        if (firstDebitIndex == Int.MAX_VALUE) return null
 
-        // 3. Extract Amount
+        // 3. If "credited" also appears in the message:
+        //    - "debited ... and credited to VPA/A/c" (debitIndex < creditIndex) -> outgoing debit (ALLOW)
+        //    - "credited ... earlier debited txn" (creditIndex < debitIndex) -> incoming credit (REJECT)
+        val creditMatcher = CREDITED_WORD_PATTERN.matcher(messageBody)
+        if (creditMatcher.find()) {
+            val firstCreditIndex = creditMatcher.start()
+            if (firstCreditIndex < firstDebitIndex) {
+                return null
+            }
+        }
+
+        // 4. Extract Amount
         val matcher = AMOUNT_PATTERN.matcher(messageBody)
         var parsedAmount: Double? = null
 
@@ -94,7 +111,7 @@ object SmsDebitParser {
 
         if (parsedAmount == null) return null
 
-        // 4. Detect Payment Method
+        // 5. Detect Payment Method
         val paymentMethod = when {
             lowerMessage.contains("upi") || lowerMessage.contains("vpa") || lowerMessage.contains("gpay") || lowerMessage.contains("phonepe") || lowerMessage.contains("paytm") -> "UPI"
             lowerMessage.contains("credit card") -> "Credit Card"
@@ -104,7 +121,7 @@ object SmsDebitParser {
             else -> "UPI"
         }
 
-        // 5. Extract Merchant or Reason hint if available
+        // 6. Extract Merchant or Reason hint if available
         var extractedMerchant: String? = null
         for (pattern in MERCHANT_PATTERNS) {
             val m = pattern.matcher(messageBody)
@@ -117,7 +134,7 @@ object SmsDebitParser {
             }
         }
 
-        // 6. Extract Account suffix (e.g. A/c XX1234)
+        // 7. Extract Account suffix (e.g. A/c XX1234)
         val accMatcher = Pattern.compile("""(?:A\/c|Acct|Card)\s*(?:no\.?)?\s*([X\d]{3,8})""", Pattern.CASE_INSENSITIVE).matcher(messageBody)
         val accountInfo = if (accMatcher.find()) accMatcher.group(0) else null
 

@@ -132,4 +132,24 @@ class SmsDebitParserTest {
         assertEquals(500.0, parsed!!.amount, 0.001)
         assertEquals("UPI", parsed.paymentMethodName)
     }
+
+    @Test
+    fun testDebitedFromMyAccountAndCreditedToOtherAccountDetected() {
+        val sms = "Dear Customer, Rs 1,200.00 has been debited from A/c XX1234 and credited to A/c XX9999 via IMPS."
+        val parsed = SmsDebitParser.parse(sms)
+
+        assertNotNull("Outgoing transfer 'debited from A/c ... credited to A/c ...' must be detected", parsed)
+        assertEquals(1200.0, parsed!!.amount, 0.001)
+        assertEquals("Bank Transfer", parsed.paymentMethodName)
+    }
+
+    @Test
+    fun testVpaIsCreditedAfterDebitDetected() {
+        val sms = "Your A/c XX1234 is debited for Rs 250.00 on 30-12-26; VPA shop@okicici is credited."
+        val parsed = SmsDebitParser.parse(sms)
+
+        assertNotNull("Debit SMS where receiver VPA 'is credited' must be detected", parsed)
+        assertEquals(250.0, parsed!!.amount, 0.001)
+        assertEquals("UPI", parsed.paymentMethodName)
+    }
 }
